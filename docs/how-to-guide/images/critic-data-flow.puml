@@ -1,0 +1,71 @@
+@startuml critic-data-flow
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+skinparam rectangle {
+  RoundCorner 8
+}
+title Critic: inputs, the review tool, and the verdict (M4, locked decisions)
+
+rectangle "Input (one request)" as IN {
+  artifact "Full review (Director STEP 4)\nbrief + Key Strategic Insights\n+ 3 captions + Designer's full blocks\n(gcs_uri, Concept name, Prompt, Format)\n+ 'Captions without an image: ...'" as FULL
+  artifact "RE-REVIEW (after revision round N of 2)\nsame contents, revised\n(reviewed fresh)" as RR
+  artifact "Standalone request\n(adk web, cfoundry agent critic)\ncaptions, images, or both" as SA
+}
+
+component "Critic\ncritic, port 8084\n(text agent)" as CR
+cloud "Vertex AI / Gemini (gemini.model)\nPOSTS: hard checks + soft score;\nwrites the verdict" as TXT
+
+package "FunctionTool: review_image (async, client.aio), once per gcs_uri, all in one step" as TOOL {
+  component "review_image(gcs_uri, concept_name,\ncampaign_context)\ncampaign_context: product, audience,\nvoice, avoid line, that caption" as RI
+  component "two-key placeholder check:\nIMAGE_BACKEND == placeholder\nAND blob name starts 'ph-'" as PH
+  component "post-processing:\nrule_violations -> score = min(score, 6),\n'Rule breach: ...' in issues;\nstatus from score (>=7 APPROVED)" as PP
+}
+
+cloud "Vertex AI / Gemini (gemini.model, multimodal)\nresponse_schema=_GeminiReview + rule_violations\ntemperature 0.2; retry 3 / 2x / 5 s, 120 s" as MM
+database "GCS bucket (gcs.images_bucket)\ncampaign-images/*.png" as GCS
+
+artifact "Verdict (fixed format)\nPOSTS / VISUALS / OVERALL\nCaption N: prefixes, concrete suggestions\nVISUALS = lowest tool score\nmissing image (ERROR block) / review error -> NEEDS_REVISION\nall placeholders -> N/A, NOT_REVIEWED\nOverall = lower of POSTS and VISUALS" as VER
+
+component "Creative Director\nREVISION WORKFLOW (D5)\nrevision_guard.py (loop in M6)" as DIR
+component "verdict.py\n(tests; cfoundry agent critic:\nexit 0 YES / 3 NO)" as VP
+
+FULL --> CR
+RR --> CR
+SA --> CR
+CR -left-> TXT : copy review,\nverdict text
+CR -right-> RI : review_image(...)
+RI --> PH
+PH --> MM : otherwise:\nPart.from_uri(gcs_uri)\n+ fixed image rules
+MM ..> GCS : Vertex reads the object\nserver-side (no GCS client)
+MM --> PP : JSON
+PP ..> CR : result dict
+PH ..> CR : both keys: no model call,\n"content not reviewed"
+CR --> VER
+VER --> DIR : NEEDS_REVISION -> Copywriter / Designer,\nthen RE-REVIEW (max 2 rounds)
+VER --> VP
+
+note right of MM
+  HARD rules (force NEEDS_REVISION):
+  real logo or wordmark; name missing
+  or misspelt; prominent readable text;
+  recognisable real person; different product.
+  SOFT (score only): incidental small text,
+  small detail drift, unmarked real-looking props.
+end note
+
+note right of PP
+  Result (plain dict): status, concept_name,
+  score, approval_status, what_works,
+  issues, suggestions | error (hint, keeps "429")
+end note
+
+note right of GCS
+  Placeholder blobs: campaign-images/ph-*.png
+  (Designer, IMAGE_BACKEND=placeholder).
+  The deploy never passes IMAGE_BACKEND,
+  so a deployed Critic always reviews.
+end note
+@enduml

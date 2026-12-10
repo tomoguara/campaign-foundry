@@ -1,0 +1,51 @@
+@startuml
+skin rose
+skinparam shadowing true
+title Campaign Foundry - Quality Gate and Revision Loop (until APPROVED, max 2 rounds per campaign)
+
+participant "Creative Director" as CD
+participant "revision_guard\n(before/after_tool_callback)" as RG
+participant "Copywriter" as CW
+participant "Designer" as DS
+participant "Critic" as CR
+
+CD -> CR : review campaign (A2A): copy + all gcs_uris
+CR --> CD : POSTS 6/10 - NEEDS_REVISION (weak CTAs)\nVISUALS 8/10 - APPROVED\nAll Approved: NO
+activate CD
+
+loop while any section is NEEDS_REVISION and round N <= 2
+  note over CD : announce "Revision round N of 2"
+  opt POSTS REVIEW = NEEDS_REVISION
+    CD -> RG : copywriter call (count + check cap)
+    RG -> CW : REVISION (round N of 2): brief + current captions\n+ exact critic feedback; keep caption numbers and order;\nretitle only if the critic asks
+    CW --> CD : revised captions
+  end
+  opt VISUALS REVIEW = NEEDS_REVISION, or a caption was retitled
+    CD -> RG : designer call (count + check cap)
+    RG -> DS : REVISION (round N of 2): brief + current captions\n+ current concepts + exact critic feedback\n+ RETITLED CAPTIONS (regenerate only those images)
+    DS --> CD : revised concepts + new gcs_uris
+  end
+  CD -> RG : critic call (count + check cap)
+  RG -> CR : RE-REVIEW: latest captions + every current gcs_uri
+  CR --> CD : new verdict
+end
+
+alt last verdict APPROVED (NOT_REVIEWED counts as approved)
+  note over CD : "Critic approved all deliverables"
+else cap reached, still NEEDS_REVISION
+  note over CD : state last verdict and score openly;\nnever claim approval
+end
+
+CD -> CD : proceed to Project Manager with the LATEST versions
+deactivate CD
+
+note over CD, CR
+  Rounds are counted per campaign: one round = revise everything marked
+  NEEDS_REVISION (Copywriter first, then Designer), then ONE Critic re-review.
+  revision_guard enforces the cap in code: each of copywriter / designer / critic
+  gets 1 first call + 2 more per user message (temp: state); a 4th call returns
+  "REVISION CAP REACHED". Rate-limited calls do not use up a round.
+  Images map to captions by number; a retitled caption gets a new image
+  in the same round (D5 rules 1 and 4, amended 2026-12-04).
+end note
+@enduml

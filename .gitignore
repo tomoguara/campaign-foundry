@@ -1,0 +1,41 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Secrets / local config (deploy scripts write real values here)
+.env
+.env.*
+!.env.example
+config.yaml
+
+# macOS system files
+.DS_Store
+._*
+
+# Microsoft Office temp files
+~$*
+
+# IntelliJ IDEA files
+.idea/
+
+# Docs system files
+docs/.DS_Store
+docs/._*
+
+# ADK local dev state (adk web session DB, chat history)
+.adk/
+
+# cfoundry dev up: specialist logs and PID file
+.cfoundry/
+
+# cf-code-push publishing: run logs, gitleaks reports, local provenance ledger
+publish/logs/
+publish/reports/
+publish/.provenance.jsonl

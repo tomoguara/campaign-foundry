@@ -1,0 +1,61 @@
+@startuml pm-data-flow
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+skinparam rectangle {
+  RoundCorner 8
+}
+title Project Manager: inputs, the guarded Notion branch, and the plan (M5)
+
+rectangle "Input (one request)" as IN {
+  artifact "Approved campaign (Director STEP 5)\nCAMPAIGN BRIEF (verbatim) / INSTAGRAM CAPTIONS\nVISUAL CONCEPTS / REVIEW (last OVERALL block)\nGenerated Images: concept - link (1 h) - gs:// URI" as FULL
+  artifact "Standalone (adk web, cfoundry agent pm)\nwhatever is given; nothing invented" as SA
+  artifact "Sync-only retry\nEXISTING PLAN: + the same input\n(cfoundry agent pm --plan)" as SYNC
+}
+
+component "create_project_manager_agent()\nNotion on only with all 5 values:\n3 secrets (.env) + 2 data source names (config.yaml)\npartial: warn naming missing keys, text-only" as BR
+
+component "Project Manager\nproject_manager, port 8085\ncallable instruction: Today's date YYYY-MM-DD (Weekday)\nno database IDs in the instruction" as PM
+cloud "Vertex AI / Gemini (gemini.model)\nretry 5 / 2x / 10 s, 120 s\nwrites the plan" as TXT
+
+package "Notion branch only" as NB {
+  component "before_tool_callback: write guard\npost-page only into a configured database\nmarkdown + patch only on pages created in this request\nreplace_content only; no trash / archive\n350 ms pacing, 30-call cap" as GUARD
+  component "McpToolset (6 tools via tool_filter)\npost-search, post-page, update-page-markdown,\npatch-page, retrieve-a-data-source, retrieve-a-page\nstderr through a redacting pipe (K21)" as TS
+  component "notion-mcp-server 2.6.1\n(Node, global npm install)" as SRV
+  component "after_tool_callback\nrecord created page IDs (temp: state)\nhandle_notion_error: 400 / 404 / 401 / 403 / 409 hints" as CB
+}
+
+cloud "Notion API\n(data sources)" as API
+database "Projects data source\nName, Description, Start Date,\nLaunch Date, Budget, Status, Tasks\n+ body: Generated Images (Markdown)" as PDB
+database "Tasks data source\nName, Phase, Owner, Deadline,\nStatus, Project (Assignee: never set)" as TDB
+
+artifact "Plan (hand-off #7), checked by plan.py\n**Project Timeline:** 4 ISO-dated phases\n**Task List:** 8-12 rows, Task | Owner | Deadline | Status\n**Budget Breakdown:** sums exactly to the brief\n**Milestones:** 3-5 on phase ends\n**Notion Status:** not configured / created / sync failed" as PLAN
+
+component "Creative Director\nPM failure non-fatal (K22): FINAL without timeline;\nretry: sync this plan (preferred) or re-plan" as DIR
+
+FULL --> BR
+SA --> BR
+SYNC --> BR
+BR --> PM : agent with or\nwithout tools
+PM -left-> TXT : plan text
+PM -right-> GUARD : API-* tool calls
+GUARD --> TS : allowed calls
+GUARD ..> PM : blocked: do not retry
+TS --> SRV : stdio
+SRV --> API
+API --> PDB
+API --> TDB
+SRV ..> CB : tool response
+CB ..> PM : hint, retry once\nor stop and report
+PM --> PLAN
+PLAN --> DIR
+
+note bottom of PLAN
+  The text plan is always returned,
+  with or without Notion, and after
+  any Notion failure. Sync-only keeps
+  every section except Notion Status.
+end note
+@enduml

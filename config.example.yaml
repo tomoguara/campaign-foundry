@@ -1,0 +1,66 @@
+# Campaign Foundry — non-secret settings (template)
+#
+#   cp config.example.yaml config.yaml     # config.yaml is git-ignored
+#
+# Secrets (NOTION_*) go in .env, never here: an unknown key in this file is an error.
+# Each key maps to one environment variable (see src/campaign_foundry/config.py).
+# A variable already set in the shell or by the deploy always wins over this file.
+# Empty values ("") mean "not set".
+# Check what this file resolves to:  uv run python -m campaign_foundry.config
+
+gcp:
+  project: your-project-id                    # GOOGLE_CLOUD_PROJECT
+  project_number: ""                          # GOOGLE_CLOUD_PROJECT_NUMBER; run: gcloud projects describe <project> --format="value(projectNumber)"
+  location: global                            # GOOGLE_CLOUD_LOCATION; Vertex AI model endpoint, "global" unlocks preview models
+
+cloud_run:
+  region: us-central1                         # CLOUD_RUN_REGION; Cloud Run + Agent Engine, must be a real region (never "global")
+
+gcs:
+  images_bucket: your-project-id-campaign-images   # GCS_IMAGES_BUCKET; no gs:// prefix; same region as cloud_run.region
+
+signing_service_account: ""                   # SIGNING_SERVICE_ACCOUNT; optional, for signed image URLs when running locally with user ADC
+                                              # e.g. your-sa@your-project-id.iam.gserviceaccount.com
+                                              # needs roles/iam.serviceAccountTokenCreator on your account
+
+image_links:
+  expiry_hours: 24                            # IMAGE_LINK_EXPIRY_HOURS; how long signed image links stay valid, whole hours 1-168
+
+gemini:
+  use_vertexai: true                          # GOOGLE_GENAI_USE_VERTEXAI
+  model: gemini-3-flash-preview               # GEMINI_MODEL; text model (preview models need paid billing)
+  image_model: gemini-3.1-flash-image         # GEMINI_IMAGE_MODEL; native image generation
+
+image_backend: gemini                         # IMAGE_BACKEND; gemini (default) | placeholder
+                                              # placeholder = plain PNGs at the real sizes, no billed image calls (development);
+                                              # switch to gemini for the final live tests; never passed to Cloud Run
+
+notion:                                       # Notion data source names (not secrets; the token and database IDs stay in .env)
+  projects_data_source: Projects              # NOTION_PROJECTS_DATA_SOURCE; the data source (database) name, not a row title
+  tasks_data_source: Tasks                    # NOTION_TASKS_DATA_SOURCE; the PM uses Notion only when both names and all three .env secrets are set
+
+telemetry:                                    # OpenTelemetry flags (project_context.md §9.3)
+  enabled: true                               # GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY
+  log_auto_instrumentation: true              # OTEL_PYTHON_LOGGING_AUTO_INSTRUMENTATION_ENABLED
+  capture_message_content: true               # OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT
+  adk_capture_message_content: true           # ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS
+
+# Specialist base URLs, no card path. Written by the deploy (M6).
+# Empty = cfoundry falls back to the local port.
+agent_urls:
+  strategist: ""                              # STRATEGIST_AGENT_URL
+  copywriter: ""                              # COPYWRITER_AGENT_URL
+  designer: ""                                # DESIGNER_AGENT_URL
+  critic: ""                                  # CRITIC_AGENT_URL
+  pm: ""                                      # PM_AGENT_URL
+
+# Local ports are port_base + pipeline position:
+# strategist +0, copy +1, design +2, critic +3, pm +4, director (adk web) +5.
+port_base: 8081                               # CFOUNDRY_PORT_BASE
+# There is deliberately no PORT / HOST / PUBLIC_PORT / PUBLIC_HOST key: every agent
+# loads this file, so they would all bind the same port. Pass them per process.
+
+# Written by the orchestrator deploy (M6).
+agent_engine:
+  id: ""                                      # AGENT_ENGINE_ID
+  resource_name: ""                           # AGENT_ENGINE_RESOURCE_NAME

@@ -1,0 +1,33 @@
+@startuml
+skin rose
+skinparam shadowing true
+skinparam rectangle {
+  RoundCorner 10
+}
+title Campaign Foundry - Context Diagram (Level 0)
+
+actor "Marketer" as Marketer
+actor "Developer" as Developer
+
+rectangle "Campaign Foundry\nMulti-Agent Creative Studio\n(brief in, finished Instagram campaign out)" as SYS
+
+rectangle "Vertex AI / Gemini\n(text + image models)" as VertexAI
+rectangle "Google Cloud Storage\ngenerated campaign images" as GCS
+rectangle "Web Search\naudience, competitor and trend research" as Web
+rectangle "Notion (optional)\nproject and task databases" as Notion
+
+Marketer --> SYS : campaign brief in \n finished campaign out
+Developer --> SYS : deploy, verify, teardown \n via cfoundry CLI
+SYS --> VertexAI : text generation (all agents) \n image generation (Designer)
+SYS --> GCS : upload images (Designer) \n fetch images for review (Critic, via Vertex)
+SYS --> Web : research queries with current year \n (Brand Strategist)
+SYS --> Notion : create project + tasks \n via MCP (Project Manager)
+
+note bottom of SYS
+  Six agents inside the boundary:
+  Creative Director (orchestrator) plus
+  Brand Strategist, Copywriter, Designer,
+  Critic, Project Manager (specialists).
+  The Marketer talks only to the Creative Director.
+end note
+@enduml

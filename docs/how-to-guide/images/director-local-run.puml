@@ -1,0 +1,56 @@
+@startuml director-local-run
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+skinparam rectangle {
+  RoundCorner 8
+}
+title Creative Director: a fully local run (m6-director)
+
+actor "You (terminal)" as U
+
+rectangle "cfoundry dev up  /  dev down" as DEV {
+  file ".cfoundry/dev/\npids.json, <agent>.log" as STATE
+}
+
+rectangle "cfoundry run ~--local ~--local-specialists -f brief.md\n(one process)" as RUN {
+  component "Creative Director\nroot_app: InMemoryRunner\ncompaction every 3 invocations\nrevision guard: max 2 rounds" as CD
+  component "get_image_links\nV4 signed URLs\nimage_links.expiry_hours (24)" as GIL
+  component "display_image" as DI
+}
+
+rectangle "Five specialists, each its own process on 127.0.0.1" as SP {
+  component "brand_strategist :8081" as S1
+  component "copywriter :8082" as S2
+  component "designer :8083" as S3
+  component "critic :8084" as S4
+  component "project_manager :8085" as S5
+}
+
+cloud "Vertex AI / Gemini\n(gemini.model, gemini.image_model)" as VX
+database "GCS images bucket\ncampaign-images/*.png" as GCS
+cloud "IAM Credentials\n(signs as signing_service_account)" as IAM
+cloud "Notion (optional)" as NO
+
+U --> DEV : 1. start / stop by PID
+DEV --> SP : Popen, HOST/PORT;\nwaits for each agent card
+DEV --> STATE
+U --> RUN : 2. brief; replies on a terminal
+CD --> S1 : A2A (AgentTool)
+CD --> S2
+CD --> S3
+CD --> S4
+CD --> S5 : brief, captions, concepts,\nreview, Generated Images\n(links expire N h after the run)
+CD --> GIL
+CD --> DI
+GIL --> IAM
+S3 --> GCS : upload
+S4 --> GCS : read via Vertex AI
+S5 --> NO
+SP --> VX
+CD --> VX
+RUN --> U : stdout: session id, Director text,\n'-> tool' / '<- tool' lines\nstderr: LoggingPlugin
+
+@enduml

@@ -1,0 +1,41 @@
+[project]
+name = "campaign-foundry"
+version = "0.1.0"
+description = "Distributed multi-agent system (Google ADK + A2A) that turns one short brief into a complete Instagram campaign."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [
+    { name = "Ton Oguara", email = "tomoguara@gmail.com" }
+]
+requires-python = ">=3.11,<3.13"
+dependencies = [
+    "google-adk[a2a]==1.31.1",
+    "google-cloud-storage>=2.10.0",
+    "google-genai>=1.51.0",
+    "pydantic>=2.0.0",
+    "python-dotenv>=1.0.0",
+    "pyyaml>=6.0.1",
+    "typer>=0.29.3",
+    "uvicorn[standard]>=0.25.0",
+]
+
+[project.scripts]
+cfoundry = "campaign_foundry.cli:app"
+campaign-foundry = "campaign_foundry.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.12.5,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+# Live tests call paid cloud APIs; they run only when asked: uv run pytest -m live
+addopts = "-m 'not live'"
+markers = [
+    "live: calls real Google Cloud / Vertex AI APIs (costs money, needs ADC and config.yaml)",
+]

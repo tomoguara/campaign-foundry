@@ -1,0 +1,60 @@
+@startuml
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+title Designer: inputs, the image tool, and where the images go (M3)
+
+rectangle "Input (one request)" as IN {
+  artifact "Brief + 3 captions\n+ Key Strategic Insights\n(full campaign)" as BC
+  artifact "Standalone request\n('Design one image for ...')" as BO
+  artifact "REVISION (round N of 2)\ncaptions + current blocks and gcs_uris\n+ critic feedback + RETITLED CAPTIONS" as REV
+}
+
+component "Designer\ndesigner\n(text agent)" as DS
+cloud "Vertex AI / Gemini\n(gemini.model)\nwrites the image prompts" as TXT
+
+package "FunctionTool: generate_image (async)" as TOOL {
+  component "generate_image(concept_name,\nimage_prompt, aspect_ratio)" as GI
+}
+
+cloud "Vertex AI image model\n(gemini.image_model)\nno tool calling" as IMG
+rectangle "placeholder PNG\n(image_backend: placeholder,\ndevelopment only)" as PH
+database "Cloud Storage\ngs://<gcs.images_bucket>/\ncampaign-images/caption-<N>-<slug>-<uuid8>.png\n+ metadata: model, ratio, concept, prompt" as GCS
+storage "ADK artifact service\n(adk web: inline preview;\nskipped under to_a2a, K9)" as ART
+
+artifact "Per caption N:\nFor Caption N: '<title>'\nConcept / Concept name: caption-N-slug /\nPrompt / Generated: gs://... or ERROR /\nStyle / Colors / Mood /\nFormat: 4:5 portrait (928x1152)" as OUT
+
+component "Creative Director" as CD
+component "Critic" as CR
+component "Project Manager" as PM
+
+BC --> DS
+BO --> DS
+REV --> DS
+DS --> TXT : instruction + request
+DS --> GI : one call per caption,\nall in one step (concurrent)
+GI --> IMG : prompt + aspect hint\n+ ImageConfig(aspect_ratio)
+IMG --> GI : image part
+GI ..> PH : instead of the model\n(development)
+GI --> GCS : upload (worker thread)
+GI ..> ART : save_artifact
+GI --> DS : {status, gcs_uri, concept_name,\naspect_ratio, mime_type, width, height}\nnever bytes
+DS --> OUT : returns
+OUT --> CD
+CD --> CR : gcs_uri + Concept name per image\n+ captions without an image
+CR --> GCS : Part.from_uri\n(Vertex fetches server-side)
+CD --> PM : signed HTTPS links\n(get_image_links)
+CR ..> CD : VISUALS NEEDS_REVISION
+CD ..> REV : revision request\n(at most 2 rounds)
+
+note right of GI
+  Only 1:1 and 4:5.
+  Retry 5 / 2x / 30 s, 180 s timeout.
+  Errors come back as hints
+  {status: error}; the agent rewrites a
+  refused prompt once, then continues.
+  Cloud Run timeout: 600 s (K10).
+end note
+@enduml

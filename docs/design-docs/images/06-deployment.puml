@@ -1,0 +1,62 @@
+@startuml
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+title Campaign Foundry - Deployment Topology
+
+rectangle "Developer machine" as DEV {
+  component "cfoundry CLI\ndeploy / card / status / teardown / config" as CLI
+  component "run_campaign.py\nstreaming end-to-end run" as RC
+  component "adk web\nlocal dev UI" as ADK
+  CLI -[hidden]right- RC
+  RC -[hidden]right- ADK
+}
+
+rectangle "Google Cloud project" as GCP {
+  rectangle "Cloud Run (CLOUD_RUN_REGION, e.g. us-central1)" as CRN {
+    component "brand-strategist" as S1
+    component "copywriter" as S2
+    component "designer" as S3
+    component "critic" as S4
+    component "project-manager" as S5
+    S1 -[hidden]right- S2
+    S2 -[hidden]right- S3
+    S3 -[hidden]right- S4
+    S4 -[hidden]right- S5
+  }
+  rectangle "Vertex AI Agent Engine" as AEE {
+    component "Creative Director" as CD
+  }
+  CRN -[hidden]right- AEE
+  cloud "Vertex AI Gemini (global endpoint)" as VAI
+  storage "GCS\n{project}-campaign-images +\n{project}-agent-staging" as GCS
+  rectangle "Secret Manager" as SM {
+    component "NOTION_TOKEN\nNOTION_*_DATABASE_ID" as SEC
+  }
+  CRN -[hidden]down- GCS
+  AEE -[hidden]down- SM
+  GCS -[hidden]right- VAI
+  VAI -[hidden]right- SM
+}
+database "Notion (optional)" as NOTION
+S5 -[hidden]down- NOTION
+
+CLI -down-> CRN : deploy_all_specialists.py
+CLI -down-> AEE : deploy_orchestrator.py
+RC -down-> CD : Agent Engine session\n(stream_query)
+ADK -down-> VAI : local agent runs
+CD -left-> CRN : A2A via each\nspecialist's agent card
+SEC ..> S5 : secrets at\ndeploy time
+S5 -down-> NOTION : MCP
+
+note bottom of GCS
+  Five sequential gcloud builds (Cloud Build polling
+  is rate-limited); the deploy scripts write *_AGENT_URL
+  and AGENT_ENGINE_ID back into .env. Designer: image
+  generation plus GCS upload. Critic: multimodal review
+  (Vertex fetches GCS server-side). All agents: text via
+  GEMINI_MODEL on the global endpoint.
+end note
+@enduml

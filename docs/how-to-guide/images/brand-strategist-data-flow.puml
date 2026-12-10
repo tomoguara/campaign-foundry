@@ -1,0 +1,41 @@
+@startuml
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+title Brand Strategist: inputs, research, and where the output goes
+
+rectangle "Input (either one)" as IN {
+  artifact "Campaign brief\n(e.g. data/briefs/ecoflow.md)" as BRIEF
+  artifact "Bare research request\n('Research the market for ...')" as REQ
+}
+
+component "Brand Strategist\nbrand_strategist\nresearch only" as BS
+component "google_search\n(Gemini grounding)" as GS
+cloud "Vertex AI / Gemini\n(gemini.model)" as VAI
+cloud "Web Search" as WEB
+
+artifact "Research brief\n**Audience Insights:**\n**Competitive Analysis:** (2-3 brands)\n**Trending Topics:** (3-5 trends)\n**Key Strategic Insights:**" as OUT
+
+component "Creative Director" as CD
+component "Copywriter" as CW
+artifact "Final campaign\n'Market Research & Strategy'" as FINAL
+
+BRIEF --> BS
+REQ --> BS
+BS --> VAI : instruction + request
+BS --> GS : >= 3 queries,\neach with the current year
+GS --> WEB
+BS --> OUT : returns
+OUT --> CD
+CD --> CW : research as the\ncreative foundation
+CD --> FINAL : shown in the\nfinal campaign
+
+note right of BS
+  Never writes captions, copy,
+  hashtags, or designs.
+  Runs once per campaign: the
+  revision loop never re-runs it.
+end note
+@enduml

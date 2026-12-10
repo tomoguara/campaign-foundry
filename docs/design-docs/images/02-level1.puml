@@ -1,0 +1,47 @@
+@startuml
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+title Campaign Foundry - Level 1 Decomposition
+
+actor "Marketer" as User
+
+rectangle "Vertex AI Agent Engine (managed orchestrator)" as AEP {
+  component "Creative Director\norchestrator" as CD
+}
+
+rectangle "Cloud Run - five independent A2A specialist services" as CRP {
+  component "Brand Strategist\nresearch only" as BS
+  component "Copywriter\n+ ADK Skill" as CW
+  component "Designer\nimage generation" as DS
+  component "Critic\nquality gate" as CR
+  component "Project Manager\n+ Notion MCP" as PM
+}
+
+cloud "Vertex AI / Gemini (global endpoint)" as VAI
+storage "GCS (campaign-images bucket)" as GCS
+cloud "Web Search" as WEB
+database "Notion (optional)" as NOTION
+
+User -down-> CD : campaign brief in \n finished campaign out
+CD -down-> BS : A2A (agent card)
+CD -down-> CW : A2A (agent card)
+CD -down-> DS : A2A (agent card)
+CD -down-> CR : A2A (agent card)
+CD -down-> PM : A2A (agent card)
+
+BS -down-> WEB : research queries \n (current year)
+DS -down-> VAI : image generation \n (GEMINI_IMAGE_MODEL)
+DS -down-> GCS : upload images \n returns gs:// URIs
+CR -down-> VAI : multimodal image review \n (Vertex fetches GCS server-side)
+PM -down-> NOTION : MCP tool calls \n (API-* operations)
+
+note bottom of CRP
+  Every agent (including the Creative Director) generates text
+  through Gemini (GEMINI_MODEL) on Vertex AI.
+  Specialists never call each other - everything routes
+  through the Creative Director over A2A.
+end note
+@enduml

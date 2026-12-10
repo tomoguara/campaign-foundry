@@ -1,0 +1,59 @@
+@startuml
+skin rose
+skinparam shadowing true
+title Campaign Foundry - End-to-End Campaign Run (happy path)
+
+actor "Marketer" as User
+participant "Creative Director" as CD
+participant "Brand Strategist" as BS
+participant "Copywriter" as CW
+participant "Designer" as DS
+participant "Critic" as CR
+participant "Project Manager" as PM
+participant "GCS" as GCS
+
+User -> CD : 1. campaign brief
+activate CD
+
+CD -> BS : 2. research market, audience, competitors (A2A)
+activate BS
+BS -> BS : web search (queries include current year)
+BS --> CD : 3. research: Audience Insights / Competitive Analysis /\nTrending Topics / Key Strategic Insights
+deactivate BS
+
+CD -> CW : 4. write 3 captions (A2A) + brief + research
+activate CW
+CW -> CW : load instagram-copywriting skill
+CW --> CD : 5. three captions (hook, 5-10 hashtags, CTA, distinct tones)
+deactivate CW
+
+CD -> DS : 6. design visuals (A2A) + brief + captions
+activate DS
+DS -> DS : build image prompt per caption concept
+DS -> GCS : 7. upload generated images
+GCS --> DS : gs:// URIs
+DS --> CD : 8. concepts + gcs_uri per concept
+deactivate DS
+
+CD -> CR : 9. review campaign (A2A) + copy + gcs_uris
+activate CR
+CR -> CR : 10. review_image once per image (multimodal)
+CR --> CD : 11. verdict: APPROVED\n(POSTS / VISUALS / OVERALL)
+deactivate CR
+
+note right of CD
+  If the verdict is NEEDS_REVISION the
+  revision loop runs first -
+  see 05-revision-loop.png
+end note
+
+CD -> CD : 12. get_image_links (signed HTTPS URLs)
+CD -> PM : 13. build timeline (A2A) + approved campaign + image links
+activate PM
+PM -> PM : 14. optional Notion sync (MCP)
+PM --> CD : 15. timeline + task list + Notion status
+deactivate PM
+
+CD --> User : 16. finished campaign: research, captions, images,\nquality review, timeline
+deactivate CD
+@enduml

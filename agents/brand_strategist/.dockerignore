@@ -1,0 +1,8 @@
+# Local-only files never go into the image (m6-deploy D13): a local .venv is the wrong
+# architecture for Cloud Run, .adk holds local ADK session data, and .env holds secrets.
+.venv/
+.adk/
+__pycache__/
+*.pyc
+.env
+.env.*

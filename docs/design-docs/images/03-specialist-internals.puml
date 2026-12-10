@@ -1,0 +1,45 @@
+@startuml
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+title Specialist Agent Internals (one of the five Cloud Run services)
+
+rectangle "Specialist service (Docker container, one per agent)" as SVC {
+  component "A2A server bootstrap\nto_a2a(root_agent)\nagent card: /.well-known/agent.json" as A2A
+  component "ADK Agent\nname, description, instruction\ngenerate_content_config (retry + timeout)" as AGENT
+  package "Toolsets (differ per specialist)" as TL {
+    component "google_search\n(Brand Strategist)" as T1
+    component "SkillToolset:\ninstagram-copywriting\n(Copywriter)" as T2
+    component "FunctionTool:\ngenerate_image\n(Designer)" as T3
+    component "FunctionTool:\nreview_image\n(Critic)" as T4
+    component "McpToolset:\nnotion-mcp-server\n(Project Manager, when configured)" as T5
+  }
+}
+
+cloud "Vertex AI / Gemini" as VAI
+cloud "Web Search" as WEB
+storage "GCS (images)" as GCS
+database "Notion (optional)" as NOTION
+
+A2A -right-> AGENT : serves
+AGENT --> T1 : tool calls
+AGENT --> T2 : loads skill files on demand
+AGENT --> T3
+AGENT --> T4
+AGENT --> T5
+AGENT --> VAI : text generation (GEMINI_MODEL)\n3 attempts, exp backoff, 120s timeout
+T1 --> WEB : search queries
+T3 --> VAI : image generation (GEMINI_IMAGE_MODEL)\n5 attempts, 30s initial delay, 180s timeout
+T3 --> GCS : upload image, returns gs:// URI
+T4 --> VAI : multimodal review\n(Vertex fetches GCS server-side)
+T5 --> NOTION : API-* operations
+
+note bottom of SVC
+  Shared retry.py in each agent package:
+  RETRY_CONFIG = HttpRetryOptions(attempts=3, exp_base=2,
+  initial_delay=5, http_status_codes=[429, 500, 503, 504])
+  passed to every Agent via generate_content_config.
+end note
+@enduml

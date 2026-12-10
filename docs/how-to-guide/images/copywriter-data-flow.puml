@@ -1,0 +1,53 @@
+@startuml
+skin rose
+skinparam shadowing true
+skinparam component {
+  RoundCorner 8
+}
+title Copywriter: inputs, the Skill, and where the captions go
+
+rectangle "Input (one request)" as IN {
+  artifact "Brief + research\n(full campaign)" as BR
+  artifact "Brief only\n('Write 3 Instagram captions for ...')" as BO
+  artifact "REVISION (round N of 2)\ncurrent captions + critic feedback" as REV
+}
+
+component "Copywriter\ncopywriter" as CW
+cloud "Vertex AI / Gemini\n(gemini.model)" as VAI
+
+package "SkillToolset: instagram-copywriting" as SK {
+  file "SKILL.md\nregisters, output format,\nquality bar" as SKILLMD
+  file "references/caption-formulas.md" as CF
+  file "references/platform-guide.md" as PG
+  file "assets/brand-voice-examples.md" as BV
+}
+
+artifact "3 captions\n**Caption N: Title (Register)**\ntext / . / 5-10 hashtags / CTA:" as OUT
+
+component "Creative Director" as CD
+component "Designer" as DS
+component "Critic" as CR
+
+BR --> CW
+BO --> CW
+REV --> CW
+CW --> VAI : instruction + request
+CW --> SKILLMD : load_skill
+CW --> CF : load_skill_resource
+CW --> PG : load_skill_resource
+CW --> BV : load_skill_resource
+CW --> OUT : returns
+OUT --> CD
+CD --> DS : one image per caption,\nmatched by caption number
+CD --> CR : copy + images reviewed
+CR ..> CD : NEEDS_REVISION
+CD ..> REV : revision request\n(at most 2 rounds)
+
+note right of CW
+  Exactly 3 captions, 3 different
+  registers chosen per brief.
+  Revision: numbers and order fixed;
+  a title changes only when the
+  critic asks.
+end note
+@enduml

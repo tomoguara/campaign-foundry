@@ -1,0 +1,11 @@
+Create a complete Instagram campaign for:
+- Product: Zyllaqua HydroCell (an insulated sports bottle with a built-in chamber for electrolyte tablets; matte graphite body with a coral flip cap; the name "Zyllaqua HydroCell" printed on the side)
+- Target Audience: Gym-goers and amateur athletes, 22-35 years old
+- Platform: Instagram
+- Goal: Launch awareness + drive pre-orders
+- Brand Voice: Bold, energetic, no-nonsense
+- Budget: $3,000
+- Timeline: Launch in 2 weeks
+- Image format: 4:5
+- Visual direction: every image shows the bottle in a real gym setting: on a bench beside a pair of trainers and a sports bag, in a locker room, or next to a kettlebell and a towel
+- Avoid: health or medical claims
