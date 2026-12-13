@@ -54,7 +54,7 @@ S5 -down-> NOTION : MCP
 note bottom of GCS
   Five sequential gcloud builds (Cloud Build polling
   is rate-limited); the deploy scripts write *_AGENT_URL
-  and AGENT_ENGINE_ID back into .env. Designer: image
+  and AGENT_ENGINE_ID into config.yaml. Designer: image
   generation plus GCS upload. Critic: multimodal review
   (Vertex fetches GCS server-side). All agents: text via
   GEMINI_MODEL on the global endpoint.

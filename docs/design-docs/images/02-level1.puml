@@ -24,6 +24,7 @@ cloud "Vertex AI / Gemini (global endpoint)" as VAI
 storage "GCS (campaign-images bucket)" as GCS
 cloud "Web Search" as WEB
 database "Notion (optional)" as NOTION
+rectangle "Secret Manager\nNotion credentials" as SM
 
 User -down-> CD : campaign brief in \n finished campaign out
 CD -down-> BS : A2A (agent card)
@@ -37,6 +38,7 @@ DS -down-> VAI : image generation \n (GEMINI_IMAGE_MODEL)
 DS -down-> GCS : upload images \n returns gs:// URIs
 CR -down-> VAI : multimodal image review \n (Vertex fetches GCS server-side)
 PM -down-> NOTION : MCP tool calls \n (API-* operations)
+PM <.down. SM : credentials as env vars \n (deployed only)
 
 note bottom of CRP
   Every agent (including the Creative Director) generates text
